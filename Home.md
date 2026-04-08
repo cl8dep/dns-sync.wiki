@@ -1,30 +1,79 @@
-# dns-sync Wiki
+# dns-sync
 
-Welcome to the **dns-sync** documentation.
+**DNS as code. One binary.**
 
-> **Note:** This directory (`docs/wiki/`) is a placeholder for the GitHub Wiki submodule.
-> After creating the GitHub repository, run:
->
-> ```bash
-> # Remove placeholder
-> rm -rf docs/wiki
->
-> # Add the wiki as a git submodule
-> git submodule add https://github.com/cl8dep/dns-sync.wiki.git docs/wiki
-> git commit -m "Add wiki submodule"
-> ```
->
-> Then push to GitHub and enable the Wiki in repository Settings.
+A fast, self-contained CLI for syncing DNS records across providers — inspired by OctoDNS, built in C# / .NET 10.
+
+Define your DNS zones as YAML files, then let `dns-sync` keep your providers in sync.
+
+```
+dns-sync validate --config config.yaml   # Validate config and zone files
+dns-sync plan     --config config.yaml   # Preview what would change
+dns-sync apply    --config config.yaml   # Apply changes
+```
 
 ---
 
 ## Pages
 
-- [Home](Home) — This page
-- [Getting Started](Getting-Started) — Quick start guide
-- [Configuration Reference](Configuration-Reference) — Full config options
-- [Zone File Format](Zone-File-Format) — Writing zone YAML files
-- [Providers](Providers) — Supported providers and options
-- [Commands](Commands) — CLI reference
-- [CI/CD Integration](CI-CD-Integration) — GitHub Actions, Cloud Run
-- [Troubleshooting](Troubleshooting) — Common issues and fixes
+| Page | Description |
+|---|---|
+| [Getting Started](Getting-Started) | Installation, first config, first sync |
+| [Configuration Reference](Configuration-Reference) | All `config.yaml` options |
+| [Zone File Format](Zone-File-Format) | Writing zone YAML files (records, types, examples) |
+| [CI/CD Integration](CI-CD-Integration) | GitHub Actions, GitLab CI, Cloud Run |
+
+---
+
+## Quick example
+
+```yaml
+# config.yaml
+providers:
+  zones:
+    type: yaml
+    directory: ./zones
+
+  cloudflare:
+    type: cloudflare
+    api_token: ${CLOUDFLARE_API_TOKEN}
+    account_id: ${CLOUDFLARE_ACCOUNT_ID}   # optional, recommended
+
+zones:
+  example.com.:
+    source: zones
+    targets:
+      - cloudflare
+```
+
+```
+$ dns-sync plan --config config.yaml
+
+Zone: example.com. → cloudflare
+  + api.example.com.                         A      300  1.2.3.4
+  ~ _dmarc.example.com.                      TXT   3600
+      before: "v=DMARC1; p=none"
+      after:  "v=DMARC1; p=quarantine"
+  - old.example.com.                         A     3600  5.6.7.8
+
+  2 create(s), 1 update(s), 1 delete(s)
+```
+
+---
+
+## Supported providers
+
+| Provider | Read | Write |
+|---|---|---|
+| `yaml` | ✓ | — |
+| `cloudflare` | ✓ | ✓ |
+
+## Supported record types
+
+A, AAAA, CNAME, MX, TXT, NS, CAA, SRV
+
+---
+
+## Source
+
+[github.com/cl8dep/dns-sync](https://github.com/cl8dep/dns-sync) — MIT License
