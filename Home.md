@@ -81,6 +81,17 @@ A, AAAA, CNAME, MX, TXT, NS, CAA, SRV
 
 ---
 
+## Install
+
+```bash
+brew tap cl8dep/tap
+brew install dns-sync
+```
+
+Or download a binary from the [releases page](https://github.com/cl8dep/dns-sync/releases).
+
+---
+
 ## Source
 
 [github.com/cl8dep/dns-sync](https://github.com/cl8dep/dns-sync) — MIT License
