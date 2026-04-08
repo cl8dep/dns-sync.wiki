@@ -39,11 +39,17 @@ providers:
     api_token: ${CLOUDFLARE_API_TOKEN}
     account_id: ${CLOUDFLARE_ACCOUNT_ID}   # optional, recommended
 
+  gcp:
+    type: gcp_cloud_dns
+    project: my-gcp-project                # optional, inferred from credentials
+    credentials_file: /path/to/sa.json     # optional, falls back to ADC
+
 zones:
   example.com.:
     source: zones
     targets:
       - cloudflare
+      - gcp
 ```
 
 ```
@@ -67,6 +73,7 @@ Zone: example.com. → cloudflare
 |---|---|---|
 | `yaml` | ✓ | — |
 | `cloudflare` | ✓ | ✓ |
+| `gcp_cloud_dns` | ✓ | ✓ |
 
 ## Supported record types
 
