@@ -57,8 +57,8 @@ providers:
 
 1. `credentials_file` — path to a service account JSON key file
 2. `GOOGLE_APPLICATION_CREDENTIALS` environment variable — path to service account JSON
-3. `GOOGLE_CLOUD_PROJECT` / `GCLOUD_PROJECT` / `GCP_PROJECT` — project ID only (uses metadata server for token)
-4. Application Default Credentials (ADC) via GCP metadata server — works automatically in Cloud Run, GKE, GCE
+3. Well-known gcloud ADC file (`~/.config/gcloud/application_default_credentials.json`)
+4. GCE/Cloud Run metadata server — works automatically in Cloud Run, GKE, GCE
 
 **Required IAM roles** on the service account:
 - `roles/dns.reader` — for `plan` and `validate`
@@ -79,9 +79,10 @@ Throws an error at startup if the variable is not set. Never put secrets directl
 ```yaml
 zones:
   example.com.:           # must end with a trailing dot
-    source: yaml_source   # provider name (must be type: yaml for Phase 1)
+    source: yaml_source   # provider name
     targets:
       - cloudflare        # one or more target providers
+      - gcp
 ```
 
 ## .env file support
@@ -107,7 +108,6 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 
 - Existing environment variables are **never overridden** (shell env takes precedence)
 - Supports single/double quoted values, inline comments, and `export` prefix
-- Logged at startup: explicit load at INFO level, auto-detection at DEBUG level (`--verbose`)
 
 ## Validation rules
 
@@ -116,3 +116,4 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 - All referenced providers must be defined in `providers:`
 - `yaml` provider requires `directory`
 - `cloudflare` provider requires `api_token`
+- Apex NS records are excluded from diffs by default (use `--include-apex-ns` to override)

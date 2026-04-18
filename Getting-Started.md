@@ -94,4 +94,66 @@ Type `y` to confirm, or use `--yes` for CI/CD.
 
 ---
 
+## Command reference
+
+### Global options (all commands)
+
+| Flag | Description |
+|------|-------------|
+| `--config <PATH>` | Path to config file (default: `config.yaml`) |
+| `--strict` | Treat validation warnings as errors |
+| `--verbose` | Enable debug log output |
+| `--no-color` | Disable ANSI colors (also via `NO_COLOR` env var) |
+| `--gcp-logs` | Structured JSON logs for Google Cloud Logging |
+| `--log-file <PATH>` | Write logs to a file |
+| `--env-file <PATH>` | Load a `.env` file (default: auto-detects `.env` in current directory) |
+
+### `dns-sync validate`
+
+Validates config structure and zone YAML files without making any network calls.
+
+```bash
+dns-sync validate --config config.yaml
+dns-sync validate --config config.yaml --strict   # warnings become errors
+```
+
+### `dns-sync plan`
+
+Shows what changes would be applied. Makes read-only API calls. Never writes anything.
+
+```bash
+dns-sync plan --config config.yaml
+dns-sync plan --config config.yaml --output json        # machine-readable output
+dns-sync plan --config config.yaml --exit-code          # exits 2 if there are pending changes
+dns-sync plan --config config.yaml --include-apex-ns    # include apex NS records in diff
+```
+
+| Flag | Description |
+|------|-------------|
+| `--output <FORMAT>` | `text` (default) or `json` |
+| `--exit-code` | Return exit code 2 when there are pending changes (Terraform-compatible) |
+| `--include-apex-ns` | Include apex NS records in the diff (excluded by default to prevent registrar conflicts) |
+
+### `dns-sync apply`
+
+Applies the plan to all target providers. Asks for confirmation unless `--yes` is passed.
+
+```bash
+dns-sync apply --config config.yaml
+dns-sync apply --config config.yaml --yes                  # skip confirmation (CI/CD)
+dns-sync apply --config config.yaml --max-changes 200      # raise safety limit
+dns-sync apply --config config.yaml --force                # bypass --max-changes limit
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--yes`, `-y` | — | Skip interactive confirmation |
+| `--max-changes <N>` | `50` | Abort if plan exceeds N changes |
+| `--force` | — | Override `--max-changes` safety limit |
+| `--include-apex-ns` | — | Include apex NS records in diff |
+| `--exit-code` | — | Return exit code 2 if there were pending changes |
+| `--output <FORMAT>` | `text` | `text` or `json` |
+
+---
+
 Next: [Configuration Reference](Configuration-Reference)

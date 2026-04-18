@@ -12,6 +12,10 @@ on:
     paths:
       - zones/**
       - config.yaml
+  pull_request:
+    paths:
+      - zones/**
+      - config.yaml
 
 jobs:
   sync:
@@ -32,16 +36,18 @@ jobs:
 
       - name: Plan (on PR)
         if: github.event_name == 'pull_request'
-        run: dns-sync plan --config config.yaml
+        run: dns-sync plan --config config.yaml --exit-code
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
 
       - name: Apply (on main push)
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: dns-sync apply --config config.yaml --yes
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
 ```
+
+The `--exit-code` flag on `plan` makes the step fail if there are pending changes, which is useful to block merging a PR that would have no effect.
 
 ## GCP Cloud Run Jobs
 
@@ -55,7 +61,7 @@ gcloud run jobs create dns-sync \
   --args="apply,--config,/config/config.yaml,--yes"
 ```
 
-The `K_SERVICE` environment variable is automatically set in Cloud Run, which enables JSON structured logging compatible with Google Cloud Logging.
+The `K_SERVICE` environment variable is automatically set in Cloud Run, which enables JSON structured logging compatible with Google Cloud Logging. Use `--gcp-logs` to force it locally.
 
 ## Docker
 
@@ -71,7 +77,9 @@ docker run --rm \
 ## Tips for CI/CD
 
 - Always use `--yes` to skip interactive confirmation
-- Set `--max-changes 200` if you expect large initial syncs
+- Use `--max-changes 200` if you expect large initial syncs (default safety limit is 50)
+- Use `--force` to bypass the limit entirely if needed
 - Use `validate` as a separate step before `apply` to catch errors early
 - Store API tokens in CI secrets, never in the config file
-- Use `--log-file /tmp/dns-sync.log` to capture logs as an artifact
+- Use `--log-file /tmp/dns-sync.log` to capture logs as a CI artifact
+- Use `--exit-code` on `plan` to fail CI when there are unapplied changes
