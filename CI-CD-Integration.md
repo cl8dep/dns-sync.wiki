@@ -2,6 +2,8 @@
 
 ## GitHub Actions
 
+### Basic: plan on PR, apply on merge
+
 ```yaml
 # .github/workflows/dns-sync.yml
 name: Sync DNS
@@ -18,36 +20,82 @@ on:
       - config.yaml
 
 jobs:
-  sync:
+  plan:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Download dns-sync
         run: |
-          curl -L https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
-            -o /usr/local/bin/dns-sync
-          chmod +x /usr/local/bin/dns-sync
+          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
+            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
 
-      - name: Validate
-        run: dns-sync validate --config config.yaml
+      - name: Plan
+        run: dns-sync plan -c config.yaml --exit-code
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
+          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
 
-      - name: Plan (on PR)
-        if: github.event_name == 'pull_request'
-        run: dns-sync plan --config config.yaml --exit-code
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Apply (on main push)
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        run: dns-sync apply --config config.yaml --yes
+      - name: Download dns-sync
+        run: |
+          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
+            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
+
+      - name: Apply
+        run: dns-sync apply -c config.yaml --yes
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
+          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
 ```
 
-The `--exit-code` flag on `plan` makes the step fail if there are pending changes, which is useful to block merging a PR that would have no effect.
+### GitOps: post plan as PR comment (Atlantis-style)
+
+```yaml
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download dns-sync
+        run: |
+          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
+            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
+
+      - name: Plan
+        id: plan
+        run: |
+          dns-sync plan -c config.yaml --exit-code --wide 2>&1 | tee plan.txt
+          echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
+        env:
+          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
+          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
+
+      - name: Comment PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = fs.readFileSync('plan.txt', 'utf8');
+            const exitCode = '${{ steps.plan.outputs.exit_code }}';
+            const status = exitCode === '0' ? '✅ No changes' : exitCode === '2' ? '⚠️ Changes pending' : '❌ Error';
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## DNS Plan — ${status}\n\`\`\`\n${plan}\n\`\`\``
+            });
+```
+
+The `--exit-code` flag returns `2` when there are pending changes and `0` when everything is in sync.
 
 ## GCP Cloud Run Jobs
 

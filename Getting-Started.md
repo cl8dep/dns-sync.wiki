@@ -123,6 +123,7 @@ Shows what changes would be applied. Makes read-only API calls. Never writes any
 
 ```bash
 dns-sync plan --config config.yaml
+dns-sync plan --config config.yaml --wide               # show full values on a second line
 dns-sync plan --config config.yaml --output json        # machine-readable output
 dns-sync plan --config config.yaml --exit-code          # exits 2 if there are pending changes
 dns-sync plan --config config.yaml --include-apex-ns    # include apex NS records in diff
@@ -130,6 +131,7 @@ dns-sync plan --config config.yaml --include-apex-ns    # include apex NS record
 
 | Flag | Description |
 |------|-------------|
+| `--wide` | Show record values on a second line without truncation |
 | `--output <FORMAT>` | `text` (default) or `json` |
 | `--exit-code` | Return exit code 2 when there are pending changes (Terraform-compatible) |
 | `--include-apex-ns` | Include apex NS records in the diff (excluded by default to prevent registrar conflicts) |
@@ -141,6 +143,7 @@ Applies the plan to all target providers. Asks for confirmation unless `--yes` i
 ```bash
 dns-sync apply --config config.yaml
 dns-sync apply --config config.yaml --yes                  # skip confirmation (CI/CD)
+dns-sync apply --config config.yaml --wide                 # show full values in plan summary
 dns-sync apply --config config.yaml --max-changes 200      # raise safety limit
 dns-sync apply --config config.yaml --force                # bypass --max-changes limit
 ```
@@ -148,6 +151,7 @@ dns-sync apply --config config.yaml --force                # bypass --max-change
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--yes`, `-y` | — | Skip interactive confirmation |
+| `--wide` | — | Show record values on a second line without truncation |
 | `--max-changes <N>` | `50` | Abort if plan exceeds N changes |
 | `--force` | — | Override `--max-changes` safety limit |
 | `--include-apex-ns` | — | Include apex NS records in diff |
