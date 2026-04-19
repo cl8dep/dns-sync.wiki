@@ -7,9 +7,10 @@ A fast, self-contained CLI for syncing DNS records across providers — inspired
 Define your DNS zones as YAML files, then let `dns-sync` keep your providers in sync.
 
 ```
-dns-sync validate --config config.yaml   # Validate config and zone files
-dns-sync plan     --config config.yaml   # Preview what would change
-dns-sync apply    --config config.yaml   # Apply changes
+dns-sync validate --config config.yaml                           # Validate config and zone files
+dns-sync plan     --config config.yaml                           # Preview what would change
+dns-sync apply    --config config.yaml                           # Apply changes
+dns-sync import   --config config.yaml --provider porkbun --all  # Export provider DNS to YAML
 ```
 
 ---
@@ -88,9 +89,10 @@ Zone: example.com. → cloudflare
 
 | Provider | Read | Write |
 |---|---|---|
-| `yaml` | ✓ | — |
+| `yaml` | ✓ | ✓ |
 | `cloudflare` | ✓ | ✓ |
 | `gcp_cloud_dns` | ✓ | ✓ |
+| `porkbun` | ✓ | ✓ |
 
 ## Supported record types
 

@@ -19,7 +19,7 @@ zones:
 
 ## Provider types
 
-### `yaml` (source only)
+### `yaml`
 
 ```yaml
 providers:
@@ -63,6 +63,37 @@ providers:
 **Required IAM roles** on the service account:
 - `roles/dns.reader` — for `plan` and `validate`
 - `roles/dns.admin` — for `apply`
+
+### `porkbun`
+
+```yaml
+providers:
+  porkbun:
+    type: porkbun
+    api_key: "${PORKBUN_API_KEY}"         # API key (required)
+    secret_key: "${PORKBUN_SECRET_KEY}"   # secret key (required)
+```
+
+Get credentials at [porkbun.com/account/api](https://porkbun.com/account/api). Enable API access per-domain in the domain settings.
+
+## Provider options
+
+### `readonly`
+
+Mark a provider as read-only to prevent it from ever being used as a sync target:
+
+```yaml
+providers:
+  porkbun:
+    type: porkbun
+    api_key: "${PORKBUN_API_KEY}"
+    secret_key: "${PORKBUN_SECRET_KEY}"
+    readonly: true   # can be used as source, never as target
+```
+
+A readonly provider can still be used as a **source** — `GetZoneAsync` and `GetZonesAsync` work normally. `ApplyPlanAsync` throws an error. Config validation also rejects readonly providers listed as zone targets.
+
+Useful when you want to read live DNS state from a provider (e.g. for `dns-sync import`) without any risk of accidental writes.
 
 ## Environment variable interpolation
 
@@ -114,6 +145,8 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 - Each zone must have exactly one source
 - Source and target cannot be the same provider
 - All referenced providers must be defined in `providers:`
+- Readonly providers cannot be used as zone targets
 - `yaml` provider requires `directory`
 - `cloudflare` provider requires `api_token`
+- `porkbun` provider requires `api_key` and `secret_key`
 - Apex NS records are excluded from diffs by default (use `--include-apex-ns` to override)

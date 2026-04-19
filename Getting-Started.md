@@ -158,6 +158,34 @@ dns-sync apply --config config.yaml --force                # bypass --max-change
 | `--exit-code` | — | Return exit code 2 if there were pending changes |
 | `--output <FORMAT>` | `text` | `text` or `json` |
 
+### `dns-sync import`
+
+Exports the current DNS state from a provider into YAML zone files. Useful for bootstrapping a new config from live data.
+
+```bash
+# Import all zones from a provider
+dns-sync import --config config.yaml --provider porkbun --all
+
+# Import a specific zone
+dns-sync import --config config.yaml --provider porkbun --zone example.com.
+
+# Write to a custom directory (default: ./zones)
+dns-sync import --config config.yaml --provider porkbun --all --output ./imported
+
+# Overwrite existing files
+dns-sync import --config config.yaml --provider porkbun --all --force
+```
+
+| Flag | Description |
+|------|-------------|
+| `--provider <NAME>` | Provider name from config to import from (required) |
+| `--zone <ZONE>` | Import a single zone |
+| `--all` | Import all zones from the provider |
+| `--output <DIR>` | Output directory for zone files (default: `./zones`) |
+| `--force` | Overwrite existing zone files |
+
+Imported files include a comment header with the timestamp and source provider. After importing, run `dns-sync validate` to verify the zone files are valid.
+
 ---
 
 Next: [Configuration Reference](Configuration-Reference)
