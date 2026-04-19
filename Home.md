@@ -54,16 +54,12 @@ zones:
 ```
 
 ```
-$ dns-sync plan -c config.yaml --config-file .env --verbose
-[DBG] Auto-detected .env in current directory (2 variable(s) set)
+$ dns-sync plan -c config.yaml --wide
 Loading config from config.yaml
-✓ Config valid (2 zone(s), 2 provider(s))
+✓ Config valid (1 zone(s), 2 provider(s))
 
 Running pre-flight checks...
-✓ Source provider 'source' reachable
-[DBG] POST https://api.cloudflare.com/client/v4/zones
-[DBG] ← 200 (312 bytes)
-[INF] Cloudflare API authenticated successfully
+✓ Source provider 'zones' reachable
 ✓ Target provider 'cloudflare' reachable
 
 Zone: example.com. → cloudflare
