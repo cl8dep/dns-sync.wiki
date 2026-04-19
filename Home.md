@@ -92,7 +92,36 @@ Zone: example.com. → cloudflare
 
 ## Supported record types
 
-A, AAAA, CNAME, MX, TXT, NS, CAA, SRV
+| Type | RFC | Description | Status | Notes |
+|------|-----|-------------|--------|-------|
+| A | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | IPv4 address | ✓ Supported | |
+| AAAA | [RFC 3596](https://www.rfc-editor.org/rfc/rfc3596) | IPv6 address | ✓ Supported | |
+| CNAME | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | Canonical name alias | ✓ Supported | |
+| MX | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | Mail exchanger | ✓ Supported | |
+| TXT | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | Arbitrary text / SPF / DKIM / DMARC | ✓ Supported | |
+| NS | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | Name server delegation | ✓ Supported | |
+| CAA | [RFC 8659](https://www.rfc-editor.org/rfc/rfc8659) | Certification Authority Authorization | ✓ Supported | |
+| SRV | [RFC 2782](https://www.rfc-editor.org/rfc/rfc2782) | Service locator | ✓ Supported | |
+| PTR | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | Reverse DNS pointer | Planned | Common in mail and monitoring setups |
+| HTTPS | [RFC 9460](https://www.rfc-editor.org/rfc/rfc9460) | HTTPS service binding | Planned | Modern alternative to CNAME-at-apex workarounds |
+| SVCB | [RFC 9460](https://www.rfc-editor.org/rfc/rfc9460) | Service binding | Planned | Generalized form of HTTPS record |
+| NAPTR | [RFC 3403](https://www.rfc-editor.org/rfc/rfc3403) | Naming Authority Pointer | Planned | Used in VoIP / SIP / ENUM |
+| TLSA | [RFC 6698](https://www.rfc-editor.org/rfc/rfc6698) | TLS cert association (DANE) | Planned | Growing adoption with DNSSEC |
+| SSHFP | [RFC 4255](https://www.rfc-editor.org/rfc/rfc4255) | SSH public key fingerprint | Planned | Useful in DNSSEC-enabled environments |
+| DS | [RFC 4034](https://www.rfc-editor.org/rfc/rfc4034) | DNSSEC Delegation Signer | Planned | Required for cross-zone DNSSEC delegation |
+| SOA | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | Start of Authority | Not planned | Managed exclusively by the registrar/provider — not user-configurable |
+| DNSKEY | [RFC 4034](https://www.rfc-editor.org/rfc/rfc4034) | DNSSEC public key | Not planned | Generated and rotated automatically by providers |
+| RRSIG | [RFC 4034](https://www.rfc-editor.org/rfc/rfc4034) | DNSSEC record signature | Not planned | Internal DNSSEC signing — transparent to operators |
+| NSEC / NSEC3 | [RFC 4034](https://www.rfc-editor.org/rfc/rfc4034) / [RFC 5155](https://www.rfc-editor.org/rfc/rfc5155) | DNSSEC authenticated denial | Not planned | Internal DNSSEC structure — provider-managed |
+| HINFO | [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) | Host information | Not planned | Obsolete — security risk, rarely used |
+| LOC | [RFC 1876](https://www.rfc-editor.org/rfc/rfc1876) | Geographic location | Not planned | Extremely rare in practice |
+| AFSDB | [RFC 1183](https://www.rfc-editor.org/rfc/rfc1183) | AFS database location | Not planned | Legacy protocol, effectively unused |
+| APL | [RFC 3123](https://www.rfc-editor.org/rfc/rfc3123) | Address prefix list | Not planned | Never saw widespread adoption |
+| CERT | [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398) | Certificate record | Not planned | Superseded by TLSA/DANE |
+| DNAME | [RFC 6672](https://www.rfc-editor.org/rfc/rfc6672) | Subtree delegation alias | Not planned | Niche use case; complex semantics |
+| URI | [RFC 7553](https://www.rfc-editor.org/rfc/rfc7553) | URI record | Not planned | Minimal real-world adoption |
+
+> Don't see a type you need? We welcome contributions — open a PR or start a discussion.
 
 ---
 
