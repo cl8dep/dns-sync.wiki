@@ -53,16 +53,33 @@ zones:
 ```
 
 ```
-$ dns-sync plan --config config.yaml
+$ dns-sync plan -c config.yaml --config-file .env --verbose
+[DBG] Auto-detected .env in current directory (2 variable(s) set)
+Loading config from config.yaml
+✓ Config valid (2 zone(s), 2 provider(s))
+
+Running pre-flight checks...
+✓ Source provider 'source' reachable
+[DBG] POST https://api.cloudflare.com/client/v4/zones
+[DBG] ← 200 (312 bytes)
+[INF] Cloudflare API authenticated successfully
+✓ Target provider 'cloudflare' reachable
 
 Zone: example.com. → cloudflare
-  + api.example.com.                         A      300  1.2.3.4
-  ~ _dmarc.example.com.                      TXT   3600
-      before: "v=DMARC1; p=none"
-      after:  "v=DMARC1; p=quarantine"
-  - old.example.com.                         A     3600  5.6.7.8
+  + example.com.                                  MX      3600
+      10 mail.example.com., 20 mail2.example.com.
+  + example.com.                                  TXT      600
+      "v=spf1 include:_spf.google.com ~all"
+  + www.example.com.                              CNAME    3600
+      app.example.com.
+  + api.example.com.                              A        300
+      203.0.113.10, 203.0.113.11
+  + _dmarc.example.com.                           TXT      600
+      "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com"
 
-  2 create(s), 1 update(s), 1 delete(s)
+  5 create(s)
+
+5 total change(s) — run dns-sync apply to apply.
 ```
 
 ---
