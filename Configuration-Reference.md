@@ -116,6 +116,46 @@ zones:
       - gcp
 ```
 
+## Multi-instance providers
+
+You can define multiple instances of the same provider type under different names. This lets you manage zones spread across multiple accounts or projects from a single config file.
+
+```yaml
+providers:
+  cf_org1:
+    type: cloudflare
+    api_token: "${CF_TOKEN_ORG1}"
+
+  cf_org2:
+    type: cloudflare
+    api_token: "${CF_TOKEN_ORG2}"
+
+zones:
+  example.com.:
+    source: yaml_source
+    targets:
+      - cf_org1          # synced to account 1
+
+  other.com.:
+    source: yaml_source
+    targets:
+      - cf_org2          # synced to account 2
+```
+
+### Cross-account sync
+
+You can also read from one account and write to another:
+
+```yaml
+zones:
+  mirror.example.com.:
+    source: cf_org1      # read live DNS from account 1
+    targets:
+      - cf_org2          # write to account 2
+```
+
+This works for any provider type — multiple GCP projects, multiple Porkbun accounts, or any combination across providers.
+
 ## .env file support
 
 dns-sync can load environment variables from a `.env` file before reading the config:

@@ -97,6 +97,128 @@ jobs:
 
 The `--exit-code` flag returns `2` when there are pending changes and `0` when everything is in sync.
 
+## Saved plan files (GitOps approval workflow)
+
+`dns-sync` supports a two-phase workflow where the plan is saved as a signed artifact and applied later — without re-reading providers. This closes the gap between what was reviewed and what gets applied.
+
+```bash
+# Phase 1 — generate and save the plan
+dns-sync plan -c config.yaml --save-plan plan.yaml
+
+# Phase 2 — apply exactly what was planned (skips GetZone, verifies signature)
+dns-sync apply -c config.yaml --from-plan plan.yaml --yes
+```
+
+### Plan file format
+
+The plan file is human-readable YAML. You can open it to review every intended change before approving:
+
+```yaml
+plan:
+  version: 1
+  created_at: "2024-01-15T10:30:00Z"
+  config_hash: "sha256:3a7bd3e2..."   # SHA256 of config.yaml at plan time
+  zones:
+    - zone: example.com.
+      target: cloudflare
+      changes:
+        - type: create
+          name: www.example.com.
+          record_type: A
+          after:
+            ttl: 300
+            values: [1.2.3.4]
+
+        - type: update
+          name: example.com.
+          record_type: MX
+          before:
+            ttl: 3600
+            values: ["10 mail.example.com."]
+          after:
+            ttl: 300
+            values: ["10 mail.example.com."]
+
+        - type: delete
+          name: old.example.com.
+          record_type: TXT
+          before:
+            ttl: 3600
+            values: ["v=spf1 ~all"]
+
+signature: "sha256:9f86d081..."       # HMAC-SHA256 of the plan block above
+```
+
+**Value encoding by record type:**
+
+| Type | Format |
+|------|--------|
+| A / AAAA | one IP per entry: `[1.2.3.4, 5.6.7.8]` |
+| CNAME / NS | target FQDN: `[cname.example.com.]` |
+| TXT | raw string per entry: `["v=spf1 ~all"]` |
+| MX | `"priority exchange"`: `["10 mail.example.com."]` |
+| SRV | `"priority weight port target"`: `["10 20 443 sip.example.com."]` |
+| CAA | `"flags tag value"`: `["0 issue letsencrypt.org"]` |
+
+### Signature verification
+
+The `signature` field is an HMAC-SHA256 of the `plan` block, keyed with the SHA256 of your `config.yaml`. `apply --from-plan` rejects the file if:
+
+- **Config changed** — `config.yaml` was modified after the plan was saved (different `config_hash`)
+- **Plan tampered** — any field in the `plan` block was edited after saving (signature mismatch)
+
+In both cases the apply aborts before touching any provider.
+
+### GitHub Actions: plan artifact → apply on approval
+
+```yaml
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download dns-sync
+        run: |
+          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
+            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
+
+      - name: Plan and save
+        run: dns-sync plan -c config.yaml --save-plan plan.yaml --exit-code
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+
+      - name: Upload plan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dns-plan-${{ github.sha }}
+          path: plan.yaml
+
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download dns-sync
+        run: |
+          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
+            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dns-plan-${{ github.sha }}
+
+      - name: Apply from saved plan
+        run: dns-sync apply -c config.yaml --from-plan plan.yaml --yes
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+```
+
+The plan artifact is tied to the exact commit SHA, so the `apply` job always applies what was reviewed on the PR — even if zone files changed on `main` in the meantime.
+
 ## GCP Cloud Run Jobs
 
 Run dns-sync as a scheduled Cloud Run Job with auto-detected structured logging:
