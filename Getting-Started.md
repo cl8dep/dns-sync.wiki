@@ -127,6 +127,7 @@ dns-sync plan --config config.yaml --wide               # show full values on a 
 dns-sync plan --config config.yaml --output json        # machine-readable output
 dns-sync plan --config config.yaml --exit-code          # exits 2 if there are pending changes
 dns-sync plan --config config.yaml --include-apex-ns    # include apex NS records in diff
+dns-sync plan --config config.yaml --save-plan plan.yaml  # save signed plan for later apply
 ```
 
 | Flag | Description |
@@ -135,6 +136,9 @@ dns-sync plan --config config.yaml --include-apex-ns    # include apex NS record
 | `--output <FORMAT>` | `text` (default) or `json` |
 | `--exit-code` | Return exit code 2 when there are pending changes (Terraform-compatible) |
 | `--include-apex-ns` | Include apex NS records in the diff (excluded by default to prevent registrar conflicts) |
+| `--save-plan <PATH>` | Save the computed plan to a signed YAML file for use with `apply --from-plan` |
+
+When `--save-plan` is used, the output file contains the full list of intended changes plus an HMAC-SHA256 signature. The signature ties the plan to the exact version of `config.yaml` used at plan time. See [CI/CD Integration](CI-CD-Integration#saved-plan-files-gitops-approval-workflow) for the full GitOps workflow.
 
 ### `dns-sync apply`
 
@@ -146,6 +150,7 @@ dns-sync apply --config config.yaml --yes                  # skip confirmation (
 dns-sync apply --config config.yaml --wide                 # show full values in plan summary
 dns-sync apply --config config.yaml --max-changes 200      # raise safety limit
 dns-sync apply --config config.yaml --force                # bypass --max-changes limit
+dns-sync apply --config config.yaml --from-plan plan.yaml --yes  # apply a saved plan
 ```
 
 | Flag | Default | Description |
@@ -157,6 +162,9 @@ dns-sync apply --config config.yaml --force                # bypass --max-change
 | `--include-apex-ns` | — | Include apex NS records in diff |
 | `--exit-code` | — | Return exit code 2 if there were pending changes |
 | `--output <FORMAT>` | `text` | `text` or `json` |
+| `--from-plan <PATH>` | — | Apply a saved plan file instead of re-reading providers |
+
+When `--from-plan` is used, `dns-sync` skips `GetZone` calls entirely and applies exactly the changes recorded in the plan file. The signature is verified before any changes are made — if the config has changed or the file was modified, the apply aborts. Only target providers (not the source) need to be reachable.
 
 ### `dns-sync import`
 
