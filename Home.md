@@ -23,6 +23,7 @@ dns-sync import   --config config.yaml --provider porkbun --all  # Export provid
 | [Commands Reference](Commands-Reference) | All commands and flags (`plan`, `apply`, `import`, `validate`) |
 | [Configuration Reference](Configuration-Reference) | All `config.yaml` options, providers, multi-instance setup |
 | [Zone File Format](Zone-File-Format) | Writing zone YAML files (records, types, examples) |
+| [Editor Setup](Editor-Setup) | JSON Schema for VS Code and JetBrains autocompletion |
 | [CI/CD Integration](CI-CD-Integration) | GitHub Actions, saved plan workflow, Cloud Run |
 
 ---
