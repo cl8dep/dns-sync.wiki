@@ -20,9 +20,10 @@ dns-sync import   --config config.yaml --provider porkbun --all  # Export provid
 | Page | Description |
 |---|---|
 | [Getting Started](Getting-Started) | Installation, first config, first sync |
-| [Configuration Reference](Configuration-Reference) | All `config.yaml` options |
+| [Commands Reference](Commands-Reference) | All commands and flags (`plan`, `apply`, `import`, `validate`) |
+| [Configuration Reference](Configuration-Reference) | All `config.yaml` options, providers, multi-instance setup |
 | [Zone File Format](Zone-File-Format) | Writing zone YAML files (records, types, examples) |
-| [CI/CD Integration](CI-CD-Integration) | GitHub Actions, GitLab CI, Cloud Run |
+| [CI/CD Integration](CI-CD-Integration) | GitHub Actions, saved plan workflow, Cloud Run |
 
 ---
 

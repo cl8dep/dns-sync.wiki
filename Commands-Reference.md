@@ -1,0 +1,175 @@
+# Commands Reference
+
+## Global options
+
+All commands accept these flags:
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `-c`, `--config <PATH>` | `config.yaml` | Path to the YAML configuration file |
+| `--strict` | — | Treat validation warnings as errors |
+| `--verbose`, `-v` | — | Enable debug log output |
+| `--no-color` | — | Disable ANSI colors (also respected via `NO_COLOR` env var) |
+| `--gcp-logs` | — | Output structured JSON logs for Google Cloud Logging (auto-enabled in Cloud Run) |
+| `--log-file <PATH>` | — | Write logs to a file in addition to stdout |
+| `--env-file <PATH>` | `.env` | Load environment variables from a `.env` file before reading config |
+
+---
+
+## `dns-sync validate`
+
+Validates the config file and zone YAML files without making any network calls. Checks that:
+
+- All providers are correctly configured
+- All zone files parse without errors
+- Zone references are consistent
+
+```bash
+dns-sync validate -c config.yaml
+dns-sync validate -c config.yaml --strict   # warnings become errors
+```
+
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | Valid |
+| `1` | Validation error |
+
+---
+
+## `dns-sync plan`
+
+Reads the current state from all source and target providers, computes the diff, and prints what would change. Makes read-only API calls. Never writes anything.
+
+```bash
+dns-sync plan -c config.yaml
+dns-sync plan -c config.yaml --wide
+dns-sync plan -c config.yaml --output json
+dns-sync plan -c config.yaml --exit-code
+dns-sync plan -c config.yaml --include-apex-ns
+dns-sync plan -c config.yaml --save-plan plan.yaml
+```
+
+**Flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--wide` | — | Show record values on a second line without truncation |
+| `--output <FORMAT>` | `text` | Output format: `text` or `json` |
+| `--exit-code` | — | Return exit code 2 when there are pending changes (Terraform-compatible) |
+| `--include-apex-ns` | — | Include apex NS records in the diff (excluded by default to prevent registrar conflicts) |
+| `--save-plan <PATH>` | — | Save the computed plan to a signed YAML file for later use with `apply --from-plan` |
+
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success (no changes, or changes found but `--exit-code` not set) |
+| `1` | Error (provider unreachable, config invalid, etc.) |
+| `2` | Pending changes exist (only when `--exit-code` is set) |
+
+**`--save-plan`**
+
+Saves the full plan to a YAML file with an HMAC-SHA256 signature. The signature is keyed with the SHA256 of `config.yaml`, which ties the plan to the exact config version used at plan time.
+
+```bash
+dns-sync plan -c config.yaml --save-plan plan.yaml
+```
+
+The plan file is human-readable and can be reviewed before applying. See [`apply --from-plan`](#--from-plan) and the [CI/CD Integration](CI-CD-Integration#saved-plan-files-gitops-approval-workflow) guide for the full workflow.
+
+---
+
+## `dns-sync apply`
+
+Reads the current state from all providers, computes the plan, and applies changes to all target providers. Prints the plan and asks for confirmation unless `--yes` is passed.
+
+```bash
+dns-sync apply -c config.yaml
+dns-sync apply -c config.yaml --yes
+dns-sync apply -c config.yaml --yes --max-changes 200
+dns-sync apply -c config.yaml --yes --force
+dns-sync apply -c config.yaml --from-plan plan.yaml --yes
+```
+
+**Flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--yes`, `-y` | — | Skip interactive confirmation prompt (for CI/CD) |
+| `--wide` | — | Show record values on a second line without truncation |
+| `--max-changes <N>` | `50` | Abort if the plan exceeds N changes — safety guard against runaway syncs |
+| `--force` | — | Override the `--max-changes` safety limit |
+| `--include-apex-ns` | — | Include apex NS records in diff |
+| `--exit-code` | — | Return exit code 2 if there were pending changes |
+| `--output <FORMAT>` | `text` | `text` or `json` |
+| `--from-plan <PATH>` | — | Apply a previously saved plan file instead of re-reading providers |
+
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | All changes applied successfully (or nothing to apply) |
+| `1` | One or more changes failed, or apply was aborted |
+| `2` | Pending changes (only when `--exit-code` is set) |
+
+**`--from-plan`**
+
+Applies the changes recorded in a saved plan file without making any `GetZone` calls. Only target providers need to be reachable — the source provider is not contacted.
+
+Before applying, `dns-sync` verifies the plan signature and aborts if:
+
+- The config file has changed since the plan was generated
+- Any content in the plan file was modified
+
+```bash
+dns-sync apply -c config.yaml --from-plan plan.yaml --yes
+```
+
+The `--max-changes` and `--force` flags still apply when using `--from-plan`.
+
+---
+
+## `dns-sync import`
+
+Reads the current DNS state from a provider and writes it to YAML zone files. Useful for bootstrapping a new config from live data without manual copy-paste.
+
+```bash
+# Import all zones from a provider
+dns-sync import -c config.yaml --provider cloudflare --all
+
+# Import a specific zone
+dns-sync import -c config.yaml --provider cloudflare --zone example.com.
+
+# Write to a custom directory (default: ./zones)
+dns-sync import -c config.yaml --provider cloudflare --all --output ./imported
+
+# Overwrite existing files
+dns-sync import -c config.yaml --provider cloudflare --all --force
+```
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--provider <NAME>` | Provider name as defined in `config.yaml` (required) |
+| `--zone <ZONE>` | Import a single named zone (must end with a trailing dot) |
+| `--all` | Import all zones discoverable from the provider |
+| `--output <DIR>` | Directory to write zone files to (default: `./zones`) |
+| `--force` | Overwrite existing zone files |
+
+**Notes:**
+
+- `--zone` and `--all` are mutually exclusive
+- Imported files include a comment header with the source provider and timestamp
+- After importing, run `dns-sync validate` to verify the output is valid
+- The provider must support `GetZonesAsync` for `--all` to work (all built-in providers do)
+- Apex NS records are imported as-is; review them before syncing to another provider
+
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | Import completed successfully |
+| `1` | Error (provider unreachable, zone not found, file conflict without `--force`, etc.) |
