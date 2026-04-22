@@ -91,6 +91,7 @@ Zone: example.com. → cloudflare
 | `cloudflare` | ✓ | ✓ |
 | `gcp_cloud_dns` | ✓ | ✓ |
 | `porkbun` | ✓ | ✓ |
+| `route53` | ✓ | ✓ |
 
 ## Supported record types
 
