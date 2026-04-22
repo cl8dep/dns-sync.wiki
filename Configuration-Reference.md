@@ -76,6 +76,36 @@ providers:
 
 Get credentials at [porkbun.com/account/api](https://porkbun.com/account/api). Enable API access per-domain in the domain settings.
 
+### `route53`
+
+```yaml
+providers:
+  route53:
+    type: route53
+    access_key_id: "${AWS_ACCESS_KEY_ID}"             # required (or env var)
+    secret_access_key: "${AWS_SECRET_ACCESS_KEY}"     # required (or env var)
+    hosted_zone_id: "${R53_ZONE_ID}"                  # optional — skips zone lookup by name
+    region: us-east-1                                 # optional — defaults to us-east-1
+```
+
+**Authentication** (in order of precedence):
+
+1. `access_key_id` + `secret_access_key` in config
+2. `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` environment variables
+3. `AWS_SESSION_TOKEN` environment variable — supported for temporary credentials (IAM roles, SSO)
+
+**`hosted_zone_id`** — if set, skips the `ListHostedZonesByName` lookup and uses the zone ID directly. Recommended for production use. Accepts both `Z1234567890ABC` and `/hostedzone/Z1234567890ABC` formats.
+
+**Required IAM permissions** on the credentials:
+- `route53:ListHostedZones` — for `GetZonesAsync` and zone lookup
+- `route53:ListResourceRecordSets` — for `GetZoneAsync` (`plan`, `import`)
+- `route53:ChangeResourceRecordSets` — for `ApplyPlanAsync` (`apply`)
+
+**Notes:**
+- Route 53 is a global service — `region` is required by the AWS SDK signing but does not affect which zone is accessed
+- TXT record values longer than 255 bytes (e.g. DKIM keys) are automatically split into 255-byte chunks as required by RFC 1035
+- Each record change is submitted as an individual `ChangeResourceRecordSets` request, so a failure on one record does not block the rest
+
 ## Provider options
 
 ### `readonly`
@@ -189,4 +219,5 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 - `yaml` provider requires `directory`
 - `cloudflare` provider requires `api_token`
 - `porkbun` provider requires `api_key` and `secret_key`
+- `route53` provider requires `access_key_id` and `secret_access_key` (config or env vars)
 - Apex NS records are excluded from diffs by default (use `--include-apex-ns` to override)
