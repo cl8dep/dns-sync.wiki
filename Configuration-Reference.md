@@ -21,7 +21,7 @@ zones:
 
 For full documentation on each provider — credentials, required permissions, and provider-specific notes — see [Providers](Providers).
 
-Supported types: `yaml`, `cloudflare`, `gcp_cloud_dns`, `porkbun`, `route53`.
+Supported types: `yaml`, `cloudflare`, `gcp_cloud_dns`, `porkbun`, `route53`, `godaddy`.
 
 ## Provider options
 
@@ -137,4 +137,5 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 - `cloudflare` provider requires `api_token`
 - `porkbun` provider requires `api_key` and `secret_key`
 - `route53` provider requires `access_key_id` and `secret_access_key` (config or env vars)
+- `godaddy` provider requires `api_key` and `secret_key`
 - Apex NS records are excluded from diffs by default (use `--include-apex-ns` to override)

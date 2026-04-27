@@ -121,6 +121,27 @@ providers:
 
 ---
 
+## `godaddy` — GoDaddy DNS
+
+```yaml
+providers:
+  godaddy:
+    type: godaddy
+    api_key: "${GODADDY_API_KEY}"         # API key (required)
+    secret_key: "${GODADDY_SECRET_KEY}"   # secret key (required)
+```
+
+**Credentials** — Create an API key at [developer.godaddy.com/keys](https://developer.godaddy.com/keys). Use the **Production** environment key for live domains.
+
+**Notes:**
+- Authentication uses the `sso-key KEY:SECRET` header scheme
+- Rate limit: 60 requests per minute per endpoint
+- DNS record changes use `PUT /v1/domains/{domain}/records/{type}/{name}`, which **replaces the entire RRset atomically** — safer and simpler than per-record editing
+- API access requires an account with at least one active domain registered with GoDaddy
+- OTE (sandbox) environment available at `api.ote-godaddy.com` for testing — use OTE keys from the developer portal
+
+---
+
 ## Provider options
 
 ### `readonly`
