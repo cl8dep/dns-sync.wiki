@@ -210,6 +210,20 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 - Existing environment variables are **never overridden** (shell env takes precedence)
 - Supports single/double quoted values, inline comments, and `export` prefix
 
+## Unsupported providers
+
+Some providers were evaluated and discarded. They are listed here to avoid reopening the same discussion.
+
+| Provider | Reason |
+|---|---|
+| Bluehost | ¹ No public DNS API |
+
+---
+
+¹ **Bluehost** — Bluehost does not expose a DNS API of any kind. While it runs cPanel internally, shared hosting accounts do not have access to cPanel's UAPI (port 2083 is blocked). The only way to manage DNS is through their web panel, which would require fragile web scraping and violates their Terms of Service. A generic `cpanel` provider (for hosts that do expose cPanel UAPI) is a better long-term solution and may be added in the future.
+
+---
+
 ## Validation rules
 
 - Each zone must have exactly one source
