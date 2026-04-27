@@ -19,92 +19,9 @@ zones:
 
 ## Provider types
 
-### `yaml`
+For full documentation on each provider — credentials, required permissions, and provider-specific notes — see [Providers](Providers).
 
-```yaml
-providers:
-  yaml_source:
-    type: yaml
-    directory: ./zones    # path to zone YAML files (required)
-```
-
-### `cloudflare`
-
-```yaml
-providers:
-  cloudflare:
-    type: cloudflare
-    api_token: "${CF_API_TOKEN}"         # Zone:DNS:Edit scoped token (required)
-    account_id: "${CF_ACCOUNT_ID}"       # optional — filters zones to this account
-```
-
-Create a scoped API token at [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens) with:
-- **Zone → DNS → Edit**
-- Limit to specific zones if desired
-
-### `gcp_cloud_dns`
-
-```yaml
-providers:
-  gcp:
-    type: gcp_cloud_dns
-    project: my-gcp-project              # optional — inferred from credentials or env
-    credentials_file: /path/to/sa.json   # optional — falls back to ADC
-    private: false                        # optional — set true to use private zones only
-```
-
-**Authentication** (in order of precedence):
-
-1. `credentials_file` — path to a service account JSON key file
-2. `GOOGLE_APPLICATION_CREDENTIALS` environment variable — path to service account JSON
-3. Well-known gcloud ADC file (`~/.config/gcloud/application_default_credentials.json`)
-4. GCE/Cloud Run metadata server — works automatically in Cloud Run, GKE, GCE
-
-**Required IAM roles** on the service account:
-- `roles/dns.reader` — for `plan` and `validate`
-- `roles/dns.admin` — for `apply`
-
-### `porkbun`
-
-```yaml
-providers:
-  porkbun:
-    type: porkbun
-    api_key: "${PORKBUN_API_KEY}"         # API key (required)
-    secret_key: "${PORKBUN_SECRET_KEY}"   # secret key (required)
-```
-
-Get credentials at [porkbun.com/account/api](https://porkbun.com/account/api). Enable API access per-domain in the domain settings.
-
-### `route53`
-
-```yaml
-providers:
-  route53:
-    type: route53
-    access_key_id: "${AWS_ACCESS_KEY_ID}"             # required (or env var)
-    secret_access_key: "${AWS_SECRET_ACCESS_KEY}"     # required (or env var)
-    hosted_zone_id: "${R53_ZONE_ID}"                  # optional — skips zone lookup by name
-    region: us-east-1                                 # optional — defaults to us-east-1
-```
-
-**Authentication** (in order of precedence):
-
-1. `access_key_id` + `secret_access_key` in config
-2. `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` environment variables
-3. `AWS_SESSION_TOKEN` environment variable — supported for temporary credentials (IAM roles, SSO)
-
-**`hosted_zone_id`** — if set, skips the `ListHostedZonesByName` lookup and uses the zone ID directly. Recommended for production use. Accepts both `Z1234567890ABC` and `/hostedzone/Z1234567890ABC` formats.
-
-**Required IAM permissions** on the credentials:
-- `route53:ListHostedZones` — for `GetZonesAsync` and zone lookup
-- `route53:ListResourceRecordSets` — for `GetZoneAsync` (`plan`, `import`)
-- `route53:ChangeResourceRecordSets` — for `ApplyPlanAsync` (`apply`)
-
-**Notes:**
-- Route 53 is a global service — `region` is required by the AWS SDK signing but does not affect which zone is accessed
-- TXT record values longer than 255 bytes (e.g. DKIM keys) are automatically split into 255-byte chunks as required by RFC 1035
-- Each record change is submitted as an individual `ChangeResourceRecordSets` request, so a failure on one record does not block the rest
+Supported types: `yaml`, `cloudflare`, `gcp_cloud_dns`, `porkbun`, `route53`.
 
 ## Provider options
 
@@ -209,20 +126,6 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 
 - Existing environment variables are **never overridden** (shell env takes precedence)
 - Supports single/double quoted values, inline comments, and `export` prefix
-
-## Unsupported providers
-
-Some providers were evaluated and discarded. They are listed here to avoid reopening the same discussion.
-
-| Provider | Reason |
-|---|---|
-| Bluehost | ¹ No public DNS API |
-
----
-
-¹ **Bluehost** — Bluehost does not expose a DNS API of any kind. While it runs cPanel internally, shared hosting accounts do not have access to cPanel's UAPI (port 2083 is blocked). The only way to manage DNS is through their web panel, which would require fragile web scraping and violates their Terms of Service. A generic `cpanel` provider (for hosts that do expose cPanel UAPI) is a better long-term solution and may be added in the future.
-
----
 
 ## Validation rules
 
