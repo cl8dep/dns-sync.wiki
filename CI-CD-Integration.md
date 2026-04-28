@@ -79,7 +79,9 @@ Fetching example.com. from 'route53'...
 
 ## GitHub Actions
 
-### Basic: plan on PR, apply on merge
+### Using the composite action (recommended)
+
+The simplest way to integrate dns-sync into GitHub Actions is via the composite action. Your workflow only needs two jobs — each delegating all logic to `cl8dep/dns-sync`:
 
 ```yaml
 # .github/workflows/dns-sync.yml
@@ -88,95 +90,55 @@ name: Sync DNS
 on:
   push:
     branches: [main]
-    paths:
-      - zones/**
-      - config.yaml
+    paths: [zones/**, config.yaml]
   pull_request:
-    paths:
-      - zones/**
-      - config.yaml
+    branches: [main]
+    paths: [zones/**, config.yaml]
 
 jobs:
   plan:
+    name: Plan
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: dns-sync-${{ github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Download dns-sync
-        run: |
-          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
-            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
-
-      - name: Plan
-        run: dns-sync plan -c config.yaml --exit-code
+      - uses: cl8dep/dns-sync@v0.6
+        with:
+          command: plan
+          config: config.yaml
         env:
-          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
-          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
 
   apply:
+    name: Apply
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Download dns-sync
-        run: |
-          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
-            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
-
-      - name: Apply
-        run: dns-sync apply -c config.yaml --yes
-        env:
-          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
-          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
-```
-
-### GitOps: post plan as PR comment (Atlantis-style)
-
-```yaml
-jobs:
-  plan:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download dns-sync
-        run: |
-          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
-            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
-
-      - name: Plan
-        id: plan
-        run: |
-          dns-sync plan -c config.yaml --exit-code --wide 2>&1 | tee plan.txt
-          echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
-        env:
-          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
-          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
-
-      - name: Comment PR
-        uses: actions/github-script@v7
+      - uses: cl8dep/dns-sync@v0.6
         with:
-          script: |
-            const fs = require('fs');
-            const plan = fs.readFileSync('plan.txt', 'utf8');
-            const exitCode = '${{ steps.plan.outputs.exit_code }}';
-            const status = exitCode === '0' ? '✅ No changes' : exitCode === '2' ? '⚠️ Changes pending' : '❌ Error';
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `## DNS Plan — ${status}\n\`\`\`\n${plan}\n\`\`\``
-            });
+          command: apply
+          config: config.yaml
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
 ```
 
-The `--exit-code` flag returns `2` when there are pending changes and `0` when everything is in sync.
+The action handles everything: downloading the binary, running plan/apply, posting the PR comment, uploading/downloading the signed plan artifact, and posting an apply confirmation. See the [Starter workflow](#starter-workflow) section above for a ready-to-copy file.
 
 ## Saved plan files (GitOps approval workflow)
 
-`dns-sync` supports a two-phase workflow where the plan is saved as a signed artifact and applied later — without re-reading providers. This closes the gap between what was reviewed and what gets applied.
+The composite action uses `--save-plan` and `--from-plan` internally to guarantee that exactly what was reviewed on the PR gets applied on merge — no re-reading providers, no drift.
+
+You can also use this two-phase workflow manually:
 
 ```bash
 # Phase 1 — generate and save the plan
@@ -245,56 +207,6 @@ The `signature` field is an HMAC-SHA256 of the `plan` block, keyed with the SHA2
 - **Plan tampered** — any field in the `plan` block was edited after saving (signature mismatch)
 
 In both cases the apply aborts before touching any provider.
-
-### GitHub Actions: plan artifact → apply on approval
-
-```yaml
-jobs:
-  plan:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download dns-sync
-        run: |
-          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
-            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
-
-      - name: Plan and save
-        run: dns-sync plan -c config.yaml --save-plan plan.yaml --exit-code
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-
-      - name: Upload plan artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: dns-plan-${{ github.sha }}
-          path: plan.yaml
-
-  apply:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download dns-sync
-        run: |
-          curl -fsSL https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
-            -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
-
-      - name: Download plan artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: dns-plan-${{ github.sha }}
-
-      - name: Apply from saved plan
-        run: dns-sync apply -c config.yaml --from-plan plan.yaml --yes
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-```
-
-The plan artifact is tied to the exact commit SHA, so the `apply` job always applies what was reviewed on the PR — even if zone files changed on `main` in the meantime.
 
 ## GCP Cloud Run Jobs
 
