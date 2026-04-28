@@ -102,7 +102,7 @@ dns-sync apply -c config.yaml --from-plan plan.yaml --yes
 | `-f`, `--force` | — | Override the `--max-changes` safety limit |
 | `--include-apex-ns` | — | Include apex NS records in diff |
 | `--exit-code` | — | Return exit code 2 if there were pending changes |
-| `-o`, `--output <FORMAT>` | `text` | `text` or `json` |
+| `-o`, `--output <FORMAT>` | `color` | Output format: `color` (ANSI), `plain` (no color), `diff` (GitHub diff syntax), `json` |
 | `--from-plan <PATH>` | — | Apply a previously saved plan file instead of re-reading providers |
 
 **Exit codes:**
@@ -202,7 +202,7 @@ dns-sync diff -c config.yaml --from cloudflare --to porkbun --exit-code
 | `-z`, `--zone <ZONE>` | Compare a single zone — if omitted, discovers all zones from `--from` provider |
 | `--include-apex-ns` | Include apex NS records in the diff (excluded by default) |
 | `-w`, `--wide` | Show full record values (no truncation) |
-| `-o`, `--output <FORMAT>` | Output format: `text` (default) or `json` |
+| `-o`, `--output <FORMAT>` | Output format: `color` (default, ANSI), `plain` (no color), `diff` (GitHub diff syntax), `json` |
 | `--exit-code` | Return exit code `2` when differences exist (compatible with Terraform/CI pipelines) |
 
 **Output:** Same color-coded format as `dns-sync plan` — creates in green, updates in yellow, deletes in red. The diff reads `--from` as the "desired state" and `--to` as the "current state":
