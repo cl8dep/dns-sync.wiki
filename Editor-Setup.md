@@ -1,6 +1,44 @@
 # Editor Setup
 
-dns-sync publishes a [JSON Schema](https://github.com/cl8dep/dns-sync/blob/main/schemas/zone.schema.json) for zone files. Wiring it up gives you inline validation and autocompletion for every record type directly in your editor.
+dns-sync publishes JSON Schemas for both zone files and the config file. Wiring them up gives you inline validation and autocompletion directly in your editor.
+
+| Schema | File | URL |
+|--------|------|-----|
+| Zone file | `zones/*.yaml` | `schemas/zone.schema.json` |
+| Config file | `config.yaml` | `schemas/config.schema.json` |
+
+---
+
+## Config file schema
+
+Add a modeline at the top of your `config.yaml` for instant validation and autocomplete on provider types, fields, and zone mappings:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/config.schema.json
+providers:
+  cloudflare:
+    type: cloudflare
+    api_token: "${CF_API_TOKEN}"
+zones:
+  example.com.:
+    source: yaml_source
+    targets:
+      - cloudflare
+```
+
+**VS Code workspace settings** — apply automatically to all config files:
+
+```json
+{
+  "yaml.schemas": {
+    "https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/config.schema.json": "config*.yaml"
+  }
+}
+```
+
+---
+
+## Zone file schema
 
 ## VS Code
 
@@ -8,7 +46,7 @@ Install the [YAML extension by Red Hat](https://marketplace.visualstudio.com/ite
 
 **Option A — per-file comment (recommended)**
 
-Add a modeline comment at the top of each zone file:
+Add a modeline comment at the top of each zone file (same approach works for `config.yaml` using the config schema URL above):
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/zone.schema.json
@@ -26,17 +64,18 @@ www:
 
 **Option B — workspace settings**
 
-Create or edit `.vscode/settings.json` to apply the schema to all zone files automatically:
+Create or edit `.vscode/settings.json` to apply schemas to all zone and config files automatically:
 
 ```json
 {
   "yaml.schemas": {
-    "https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/zone.schema.json": "zones/**/*.yaml"
+    "https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/zone.schema.json": "zones/**/*.yaml",
+    "https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/config.schema.json": "config*.yaml"
   }
 }
 ```
 
-Adjust the glob pattern to match your zone file directory.
+Adjust the glob patterns to match your file layout.
 
 ## JetBrains IDEs (IntelliJ, GoLand, PyCharm, WebStorm, etc.)
 
@@ -73,10 +112,11 @@ The schema also validates:
 - Required vs optional fields per record type
 - Single-record object vs list-of-records at the same subdomain
 
-## Schema URL
+## Schema URLs
 
 ```
 https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/zone.schema.json
+https://raw.githubusercontent.com/cl8dep/dns-sync/main/schemas/config.schema.json
 ```
 
-The schema is versioned with the repository. If you need to pin to a specific release, replace `main` with the tag (e.g. `v0.6.0`).
+Both schemas are versioned with the repository. To pin to a specific release, replace `main` with the tag (e.g. `v0.6.3`).
