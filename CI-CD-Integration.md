@@ -15,6 +15,18 @@ The repo ships a ready-to-use GitHub Actions workflow at [`examples/dns-sync-git
 2. Replace the `CF_API_TOKEN` placeholder in both `env:` blocks with your provider's actual secret(s)
 3. Add the secret(s) in your repo's **Settings → Secrets and variables → Actions**
 
+**Pinning the action version:**
+
+The starter workflow references the composite action as `uses: cl8dep/dns-sync@vX.Y.Z`. You can also use floating tags to receive updates automatically:
+
+| Reference | Behavior |
+|-----------|----------|
+| `cl8dep/dns-sync@v0.6.7` | Exact version — never changes |
+| `cl8dep/dns-sync@v0.6` | Latest patch in the `0.6` series — updated on every `v0.6.x` release |
+| `cl8dep/dns-sync@v0` | Latest release in the `0.x` series — updated on every `v0.x.x` release |
+
+For production DNS automation, pinning to an exact version (`@v0.6.7`) is recommended — unexpected updates to infrastructure tooling can cause unintended changes. Use `@v0.6` if you want to receive bug fixes automatically without manual updates.
+
 ---
 
 ## GitHub Actions
