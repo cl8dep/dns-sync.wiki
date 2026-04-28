@@ -1,5 +1,22 @@
 # CI/CD Integration
 
+## Starter workflow
+
+The repo ships a ready-to-use GitHub Actions workflow at [`examples/dns-sync-gitops.yml`](https://github.com/cl8dep/dns-sync/blob/main/examples/dns-sync-gitops.yml). Copy it to `.github/workflows/dns-sync.yml` in your repo and configure your provider secrets — no other changes needed.
+
+**What it does:**
+
+- On **pull request** to `main` (when `zones/**` or `config.yaml` change): runs `dns-sync plan`, saves a signed plan artifact, and posts the diff as a PR comment. The comment is updated (not duplicated) on every new push to the PR.
+- On **merge to `main`**: downloads the saved plan artifact and applies it with `--from-plan`, so exactly what was reviewed gets applied. Falls back to a live `apply` if no artifact is found (e.g. direct push).
+
+**Setup:**
+
+1. Copy `examples/dns-sync-gitops.yml` → `.github/workflows/dns-sync.yml` in your repo
+2. Replace the `CF_API_TOKEN` placeholder in both `env:` blocks with your provider's actual secret(s)
+3. Add the secret(s) in your repo's **Settings → Secrets and variables → Actions**
+
+---
+
 ## GitHub Actions
 
 ### Basic: plan on PR, apply on merge
