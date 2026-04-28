@@ -55,8 +55,8 @@ dns-sync plan -c config.yaml --save-plan plan.yaml
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--wide` | — | Show record values on a second line without truncation |
-| `--output <FORMAT>` | `text` | Output format: `text` or `json` |
+| `-w`, `--wide` | — | Show record values on a second line without truncation |
+| `-o`, `--output <FORMAT>` | `text` | Output format: `text` or `json` |
 | `--exit-code` | — | Return exit code 2 when there are pending changes (Terraform-compatible) |
 | `--include-apex-ns` | — | Include apex NS records in the diff (excluded by default to prevent registrar conflicts) |
 | `--save-plan <PATH>` | — | Save the computed plan to a signed YAML file for later use with `apply --from-plan` |
@@ -97,13 +97,13 @@ dns-sync apply -c config.yaml --from-plan plan.yaml --yes
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--yes`, `-y` | — | Skip interactive confirmation prompt (for CI/CD) |
-| `--wide` | — | Show record values on a second line without truncation |
+| `-y`, `--yes` | — | Skip interactive confirmation prompt (for CI/CD) |
+| `-w`, `--wide` | — | Show record values on a second line without truncation |
 | `--max-changes <N>` | `50` | Abort if the plan exceeds N changes — safety guard against runaway syncs |
-| `--force` | — | Override the `--max-changes` safety limit |
+| `-f`, `--force` | — | Override the `--max-changes` safety limit |
 | `--include-apex-ns` | — | Include apex NS records in diff |
 | `--exit-code` | — | Return exit code 2 if there were pending changes |
-| `--output <FORMAT>` | `text` | `text` or `json` |
+| `-o`, `--output <FORMAT>` | `text` | `text` or `json` |
 | `--from-plan <PATH>` | — | Apply a previously saved plan file instead of re-reading providers |
 
 **Exit codes:**
@@ -153,11 +153,11 @@ dns-sync import -c config.yaml --provider cloudflare --all --force
 
 | Flag | Description |
 |------|-------------|
-| `--provider <NAME>` | Provider name as defined in `config.yaml` (required) |
-| `--zone <ZONE>` | Import a single named zone (must end with a trailing dot) |
-| `--all` | Import all zones discoverable from the provider |
-| `--output <DIR>` | Directory to write zone files to (default: `./zones`) |
-| `--force` | Overwrite existing zone files |
+| `-p`, `--provider <NAME>` | Provider name as defined in `config.yaml` (required) |
+| `-z`, `--zone <ZONE>` | Import a single named zone (must end with a trailing dot) |
+| `-a`, `--all` | Import all zones discoverable from the provider |
+| `-o`, `--output <DIR>` | Directory to write zone files to (default: `./zones`) |
+| `-f`, `--force` | Overwrite existing zone files |
 
 **Notes:**
 
@@ -202,8 +202,8 @@ dns-sync diff -c config.yaml --from cloudflare --to porkbun --exit-code
 | `--to <PROVIDER>` | Target provider to compare against (required) |
 | `-z`, `--zone <ZONE>` | Compare a single zone — if omitted, discovers all zones from `--from` provider |
 | `--include-apex-ns` | Include apex NS records in the diff (excluded by default) |
-| `--wide` | Show full record values (no truncation) |
-| `--output <FORMAT>` | Output format: `text` (default) or `json` |
+| `-w`, `--wide` | Show full record values (no truncation) |
+| `-o`, `--output <FORMAT>` | Output format: `text` (default) or `json` |
 | `--exit-code` | Return exit code `2` when differences exist (compatible with Terraform/CI pipelines) |
 
 **Output:** Same color-coded format as `dns-sync plan` — creates in green, updates in yellow, deletes in red. The diff reads `--from` as the "desired state" and `--to` as the "current state":
