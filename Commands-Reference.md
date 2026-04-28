@@ -173,3 +173,57 @@ dns-sync import -c config.yaml --provider cloudflare --all --force
 |------|---------|
 | `0` | Import completed successfully |
 | `1` | Error (provider unreachable, zone not found, file conflict without `--force`, etc.) |
+
+---
+
+## `dns-sync diff`
+
+Compares DNS state between two live providers directly — no YAML source needed. Useful for verifying migrations, auditing environments, or checking drift between two accounts.
+
+```bash
+# Compare all zones discoverable from the --from provider
+dns-sync diff -c config.yaml --from cloudflare --to route53
+
+# Compare a specific zone
+dns-sync diff -c config.yaml --from cloudflare --to porkbun --zone example.com.
+
+# JSON output (for CI/scripting)
+dns-sync diff -c config.yaml --from cloudflare --to porkbun --output json
+
+# Use exit code 2 when differences exist (Terraform-compatible)
+dns-sync diff -c config.yaml --from cloudflare --to porkbun --exit-code
+```
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--from <PROVIDER>` | Source provider to read from (required) |
+| `--to <PROVIDER>` | Target provider to compare against (required) |
+| `-z`, `--zone <ZONE>` | Compare a single zone — if omitted, discovers all zones from `--from` provider |
+| `--include-apex-ns` | Include apex NS records in the diff (excluded by default) |
+| `--wide` | Show full record values (no truncation) |
+| `--output <FORMAT>` | Output format: `text` (default) or `json` |
+| `--exit-code` | Return exit code `2` when differences exist (compatible with Terraform/CI pipelines) |
+
+**Output:** Same color-coded format as `dns-sync plan` — creates in green, updates in yellow, deletes in red. The diff reads `--from` as the "desired state" and `--to` as the "current state":
+
+- `+` (create) — record exists in `--from` but not in `--to`
+- `~` (update) — record differs between providers
+- `-` (delete) — record exists in `--to` but not in `--from`
+
+If a zone exists in `--from` but not in `--to`, all records appear as creates.
+
+**Notes:**
+
+- `diff` is **read-only** — it never applies changes
+- Both providers must be defined in `config.yaml`
+- `--from` and `--to` cannot be the same provider
+
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | Providers are in sync (or `--exit-code` not set) |
+| `1` | Error (provider unreachable, auth failed, etc.) |
+| `2` | Differences found (only when `--exit-code` is set) |
