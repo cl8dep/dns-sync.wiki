@@ -9,7 +9,6 @@ All commands accept these flags:
 | `-c`, `--config <PATH>` | `config.yaml` | Path to the YAML configuration file |
 | `--strict` | — | Treat validation warnings as errors |
 | `--verbose`, `-v` | — | Enable debug log output |
-| `--no-color` | — | Disable ANSI colors (also respected via `NO_COLOR` env var) |
 | `--gcp-logs` | — | Output structured JSON logs for Google Cloud Logging (auto-enabled in Cloud Run) |
 | `--log-file <PATH>` | — | Write logs to a file in addition to stdout |
 | `--env-file <PATH>` | `.env` | Load environment variables from a `.env` file before reading config |
@@ -56,7 +55,7 @@ dns-sync plan -c config.yaml --save-plan plan.yaml
 | Flag | Default | Description |
 |------|---------|-------------|
 | `-w`, `--wide` | — | Show record values on a second line without truncation |
-| `-o`, `--output <FORMAT>` | `text` | Output format: `text` or `json` |
+| `-o`, `--output <FORMAT>` | `color` | Output format: `color` (ANSI), `plain` (no color), `diff` (GitHub diff syntax), `json` |
 | `--exit-code` | — | Return exit code 2 when there are pending changes (Terraform-compatible) |
 | `--include-apex-ns` | — | Include apex NS records in the diff (excluded by default to prevent registrar conflicts) |
 | `--save-plan <PATH>` | — | Save the computed plan to a signed YAML file for later use with `apply --from-plan` |
