@@ -27,6 +27,54 @@ The starter workflow references the composite action as `uses: cl8dep/dns-sync@v
 
 For production DNS automation, pinning to an exact version (`@v0.6.7`) is recommended — unexpected updates to infrastructure tooling can cause unintended changes. Use `@v0.6` if you want to receive bug fixes automatically without manual updates.
 
+**Example PR comment:**
+
+When a PR modifies a zone file, the action posts a comment like this:
+
+---
+
+<!-- dns-sync-plan -->
+## DNS Plan — ⚠️ Changes pending — review before merging
+
+<details>
+<summary>Full plan output</summary>
+
+```diff
+Loading config from config.yaml
+✓ Config valid (3 zone(s), 2 provider(s))
+
+Running pre-flight checks...
+Checking source 'yaml_source'...
+✓ Source provider 'yaml_source' reachable
+Fetching example.com. from 'yaml_source'...
+Checking target 'route53'...
+✓ Target provider 'route53' reachable
+Fetching example.com. from 'route53'...
+
+# Zone: example.com. → route53
+- mail._domainkey.example.com.                  CNAME      1  (ttl only)
++ mail._domainkey.example.com.                  CNAME   3600  (ttl only)
+- smtp._domainkey.example.com.                  CNAME      1  (ttl only)
++ smtp._domainkey.example.com.                  CNAME   3600  (ttl only)
+- app.example.com.                              A          1  (ttl only)
++ app.example.com.                              A       3600  (ttl only)
+- api.example.com.                              A          1
+-   203.0.113.42
+
+# 3 update(s), 1 delete(s)
+
+# Zone: staging.example.com. → route53
+# No changes
+
+# Zone: example.org. → cloudflare
+# No changes
+
+4 total change(s) — run dns-sync apply to apply.
+✓ Plan saved to plan.yaml
+```
+
+</details>
+
 ---
 
 ## GitHub Actions
