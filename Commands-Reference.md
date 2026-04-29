@@ -135,7 +135,7 @@ The `--max-changes` and `--force` flags still apply when using `--from-plan`.
 Reads the current DNS state from a provider and writes it to YAML zone files. Useful for bootstrapping a new config from live data without manual copy-paste.
 
 ```bash
-# Import all zones from a provider
+# Import all zones from a provider (also updates config.yaml automatically)
 dns-sync import -c config.yaml --provider cloudflare --all
 
 # Import a specific zone
@@ -146,6 +146,9 @@ dns-sync import -c config.yaml --provider cloudflare --all --output ./imported
 
 # Overwrite existing files
 dns-sync import -c config.yaml --provider cloudflare --all --force
+
+# Import without updating config.yaml
+dns-sync import -c config.yaml --provider cloudflare --all --no-config-update
 ```
 
 **Flags:**
@@ -157,11 +160,14 @@ dns-sync import -c config.yaml --provider cloudflare --all --force
 | `-a`, `--all` | Import all zones discoverable from the provider |
 | `-o`, `--output <DIR>` | Directory to write zone files to (default: `./zones`) |
 | `-f`, `--force` | Overwrite existing zone files |
+| `--no-config-update` | Skip automatically updating `config.yaml` with the imported zones |
 
 **Notes:**
 
 - `--zone` and `--all` are mutually exclusive
-- Imported files include a comment header with the source provider and timestamp
+- Imported files include a comment header identifying the source provider and date (e.g. `# Imported from cloudflare by dns-sync on 2026-04-29`)
+- By default, imported zones are automatically appended to `config.yaml` with `source` set to the provider and `targets: []`. Zones already present in the config are skipped
+- Use `--no-config-update` if you want to manage the config file manually
 - After importing, run `dns-sync validate` to verify the output is valid
 - The provider must support `GetZonesAsync` for `--all` to work (all built-in providers do)
 - Apex NS records are imported as-is; review them before syncing to another provider
