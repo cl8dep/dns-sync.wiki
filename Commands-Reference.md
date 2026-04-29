@@ -22,6 +22,7 @@ Validates the config file and zone YAML files without making any network calls. 
 - All providers are correctly configured
 - All zone files parse without errors
 - Zone references are consistent
+- Zones discovered via `zone_groups` are also validated
 
 ```bash
 dns-sync validate -c config.yaml
@@ -48,12 +49,14 @@ dns-sync plan -c config.yaml --output json
 dns-sync plan -c config.yaml --exit-code
 dns-sync plan -c config.yaml --include-apex-ns
 dns-sync plan -c config.yaml --save-plan plan.yaml
+dns-sync plan -c config.yaml --zone example.com.
 ```
 
 **Flags:**
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `-z`, `--zone <ZONE>` | — | Only process a single zone (e.g. `example.com.`) — skips all other zones and their providers |
 | `-w`, `--wide` | — | Show record values on a second line without truncation |
 | `-o`, `--output <FORMAT>` | `color` | Output format: `color` (ANSI), `plain` (no color), `diff` (GitHub diff syntax), `json` |
 | `--exit-code` | — | Return exit code 2 when there are pending changes (Terraform-compatible) |
@@ -67,6 +70,16 @@ dns-sync plan -c config.yaml --save-plan plan.yaml
 | `0` | Success (no changes, or changes found but `--exit-code` not set) |
 | `1` | Error (provider unreachable, config invalid, etc.) |
 | `2` | Pending changes exist (only when `--exit-code` is set) |
+
+**`--zone`**
+
+Restricts the plan to a single zone. Useful when you want to test a change to one zone without waiting for pre-flight checks on all other providers.
+
+```bash
+dns-sync plan -c config.yaml --zone example.com.
+```
+
+The zone name must match exactly as declared in `zones:` or as discovered from `zone_groups:`, including the trailing dot.
 
 **`--save-plan`**
 
@@ -90,18 +103,19 @@ dns-sync apply -c config.yaml --yes
 dns-sync apply -c config.yaml --yes --max-changes 200
 dns-sync apply -c config.yaml --yes --force
 dns-sync apply -c config.yaml --from-plan plan.yaml --yes
+dns-sync apply -c config.yaml --zone example.com. --yes
 ```
 
 **Flags:**
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `-z`, `--zone <ZONE>` | — | Only apply changes for a single zone — skips all other zones and their providers |
 | `-y`, `--yes` | — | Skip interactive confirmation prompt (for CI/CD) |
 | `-w`, `--wide` | — | Show record values on a second line without truncation |
 | `--max-changes <N>` | `50` | Abort if the plan exceeds N changes — safety guard against runaway syncs |
 | `-f`, `--force` | — | Override the `--max-changes` safety limit |
 | `--include-apex-ns` | — | Include apex NS records in diff |
-| `--exit-code` | — | Return exit code 2 if there were pending changes |
 | `-o`, `--output <FORMAT>` | `color` | Output format: `color` (ANSI), `plain` (no color), `diff` (GitHub diff syntax), `json` |
 | `--from-plan <PATH>` | — | Apply a previously saved plan file instead of re-reading providers |
 
@@ -111,7 +125,16 @@ dns-sync apply -c config.yaml --from-plan plan.yaml --yes
 |------|---------|
 | `0` | All changes applied successfully (or nothing to apply) |
 | `1` | One or more changes failed, or apply was aborted |
-| `2` | Pending changes (only when `--exit-code` is set) |
+
+**`--zone`**
+
+Restricts the apply to a single zone. Pre-flight checks only contact the source and target providers for that zone.
+
+```bash
+dns-sync apply -c config.yaml --zone example.com. --yes
+```
+
+Cannot be combined with `--from-plan`.
 
 **`--from-plan`**
 
@@ -130,54 +153,74 @@ The `--max-changes` and `--force` flags still apply when using `--from-plan`.
 
 ---
 
-## `dns-sync import`
+## `dns-sync drift`
 
-Reads the current DNS state from a provider and writes it to YAML zone files. Useful for bootstrapping a new config from live data without manual copy-paste.
+Detects DNS record drift from desired state without applying changes. Designed for automated, scheduled monitoring — cron jobs, CI pipelines, and alerting workflows. Unlike `plan`, which is verbose and always exits `0`, `drift` exits `1` when divergence is detected, making it suitable as a health check.
+
+All zones declared in `zones:` and all zones discovered via `zone_groups:` are checked.
 
 ```bash
-# Import all zones from a provider (also updates config.yaml automatically)
-dns-sync import -c config.yaml --provider cloudflare --all
+# Check all zones for drift
+dns-sync drift -c config.yaml
 
-# Import a specific zone
-dns-sync import -c config.yaml --provider cloudflare --zone example.com.
+# Ignore TTL-only differences
+dns-sync drift -c config.yaml --ignore-ttl
 
-# Write to a custom directory (default: ./zones)
-dns-sync import -c config.yaml --provider cloudflare --all --output ./imported
+# JSON output for downstream processing
+dns-sync drift -c config.yaml --output json
 
-# Overwrite existing files
-dns-sync import -c config.yaml --provider cloudflare --all --force
-
-# Import without updating config.yaml
-dns-sync import -c config.yaml --provider cloudflare --all --no-config-update
+# Silent — only the exit code matters (ideal for cron)
+dns-sync drift -c config.yaml --output silent
 ```
 
 **Flags:**
 
 | Flag | Description |
 |------|-------------|
-| `-p`, `--provider <NAME>` | Provider name as defined in `config.yaml` (required) |
-| `-z`, `--zone <ZONE>` | Import a single named zone (must end with a trailing dot) |
-| `-a`, `--all` | Import all zones discoverable from the provider |
-| `-o`, `--output <DIR>` | Directory to write zone files to (default: `./zones`) |
-| `-f`, `--force` | Overwrite existing zone files |
-| `--no-config-update` | Skip automatically updating `config.yaml` with the imported zones |
+| `--ignore-ttl` | Ignore TTL-only differences when detecting drift |
+| `--include-apex-ns` | Include apex NS records in the diff (excluded by default) |
+| `-o`, `--output <FORMAT>` | Output format: `color` (default), `plain`, `json`, or `silent` |
+
+**Output formats:**
+
+- `color` / `plain` — one line per zone/target pair: `✓ in sync` or `✗ N change(s) (+creates ~updates -deletes)`
+- `json` — array of objects with `zone`, `target`, `drift` (bool), `creates`, `updates`, `deletes`
+- `silent` — no stdout; use the exit code only
+
+**JSON output example:**
+
+```json
+[
+  {
+    "zone": "example.com.",
+    "target": "cloudflare",
+    "drift": true,
+    "creates": 0,
+    "updates": 2,
+    "deletes": 1
+  }
+]
+```
+
+**GitHub Actions example:**
+
+```yaml
+- name: Check DNS drift
+  run: dns-sync drift -c config.yaml --output json
+```
 
 **Notes:**
 
-- `--zone` and `--all` are mutually exclusive
-- Imported files include a comment header identifying the source provider and date (e.g. `# Imported from cloudflare by dns-sync on 2026-04-29`)
-- By default, imported zones are automatically appended to `config.yaml` with `source` set to the provider and `targets: []`. Zones already present in the config are skipped
-- Use `--no-config-update` if you want to manage the config file manually
-- After importing, run `dns-sync validate` to verify the output is valid
-- The provider must support `GetZonesAsync` for `--all` to work (all built-in providers do)
-- Apex NS records are imported as-is; review them before syncing to another provider
+- `drift` is **read-only** — it never applies changes
+- All zones and targets defined in `config.yaml` are checked, including zones discovered via `zone_groups:`
+- Use `dns-sync plan` to see the full diff details after drift is detected
 
 **Exit codes:**
 
 | Code | Meaning |
 |------|---------|
-| `0` | Import completed successfully |
-| `1` | Error (provider unreachable, zone not found, file conflict without `--force`, etc.) |
+| `0` | All zones are in sync |
+| `1` | Drift detected, or error (provider unreachable, auth failed, etc.) |
 
 ---
 
@@ -235,69 +278,51 @@ If a zone exists in `--from` but not in `--to`, all records appear as creates.
 
 ---
 
-## `dns-sync drift`
+## `dns-sync import`
 
-Detects DNS record drift from desired state without applying changes. Designed for automated, scheduled monitoring — cron jobs, CI pipelines, and alerting workflows. Unlike `plan`, which is verbose and always exits `0`, `drift` exits `1` when divergence is detected, making it suitable as a health check.
+Reads the current DNS state from a provider and writes it to YAML zone files. Useful for bootstrapping a new config from live data without manual copy-paste.
 
 ```bash
-# Check all zones for drift
-dns-sync drift -c config.yaml
+# Import all zones from a provider (also updates config.yaml automatically)
+dns-sync import -c config.yaml --provider cloudflare --all
 
-# Ignore TTL-only differences
-dns-sync drift -c config.yaml --ignore-ttl
+# Import a specific zone
+dns-sync import -c config.yaml --provider cloudflare --zone example.com.
 
-# JSON output for downstream processing
-dns-sync drift -c config.yaml --output json
+# Write to a custom directory (default: ./zones)
+dns-sync import -c config.yaml --provider cloudflare --all --output ./imported
 
-# Silent — only the exit code matters (ideal for cron)
-dns-sync drift -c config.yaml --output silent
+# Overwrite existing files
+dns-sync import -c config.yaml --provider cloudflare --all --force
+
+# Import without updating config.yaml
+dns-sync import -c config.yaml --provider cloudflare --all --no-config-update
 ```
 
 **Flags:**
 
 | Flag | Description |
 |------|-------------|
-| `--ignore-ttl` | Ignore TTL-only differences when detecting drift |
-| `--include-apex-ns` | Include apex NS records in the diff (excluded by default) |
-| `-o`, `--output <FORMAT>` | Output format: `color` (default), `plain`, `json`, or `silent` |
-
-**Output formats:**
-
-- `color` / `plain` — one line per zone/target pair: `✓ in sync` or `✗ N change(s) (+creates ~updates -deletes)`
-- `json` — array of objects with `zone`, `target`, `drift` (bool), `creates`, `updates`, `deletes`
-- `silent` — no stdout; use the exit code only
-
-**JSON output example:**
-
-```json
-[
-  {
-    "zone": "example.com.",
-    "target": "cloudflare",
-    "drift": true,
-    "creates": 0,
-    "updates": 2,
-    "deletes": 1
-  }
-]
-```
-
-**GitHub Actions example:**
-
-```yaml
-- name: Check DNS drift
-  run: dns-sync drift -c config.yaml --output json
-```
+| `-p`, `--provider <NAME>` | Provider name as defined in `config.yaml` (required) |
+| `-z`, `--zone <ZONE>` | Import a single named zone (must end with a trailing dot) |
+| `-a`, `--all` | Import all zones discoverable from the provider |
+| `-o`, `--output <DIR>` | Directory to write zone files to (default: `./zones`) |
+| `-f`, `--force` | Overwrite existing zone files |
+| `--no-config-update` | Skip automatically updating `config.yaml` with the imported zones |
 
 **Notes:**
 
-- `drift` is **read-only** — it never applies changes
-- All zones and targets defined in `config.yaml` are checked
-- Use `dns-sync plan` to see the full diff details after drift is detected
+- `--zone` and `--all` are mutually exclusive
+- Imported files include a comment header identifying the source provider and date (e.g. `# Imported from cloudflare by dns-sync on 2026-04-29`)
+- By default, imported zones are automatically appended to `config.yaml` with `source` set to the provider and `targets: []`. Zones already present in the config are skipped
+- Use `--no-config-update` if you want to manage the config file manually
+- After importing, run `dns-sync validate` to verify the output is valid
+- The provider must support `GetZonesAsync` for `--all` to work (all built-in providers do)
+- Apex NS records are imported as-is; review them before syncing to another provider
 
 **Exit codes:**
 
 | Code | Meaning |
 |------|---------|
-| `0` | All zones are in sync |
-| `1` | Drift detected, or error (provider unreachable, auth failed, etc.) |
+| `0` | Import completed successfully |
+| `1` | Error (provider unreachable, zone not found, file conflict without `--force`, etc.) |

@@ -1,6 +1,6 @@
 # Configuration Reference
 
-The main config file (`config.yaml`) defines providers and zones.
+The main config file (`config.yaml`) defines providers, zones, and zone groups.
 
 ## Top-level structure
 
@@ -15,6 +15,14 @@ zones:
     source: <provider-name>
     targets:
       - <provider-name>
+
+zone_groups:           # optional — auto-discover zones from a provider
+  <group-name>:
+    source: <provider-name>
+    targets:
+      - <provider-name>
+    include_pattern: ".*\\.com\\."   # optional regex filter
+    exclude_pattern: "staging\\..*"  # optional regex filter
 ```
 
 ## Provider types
@@ -62,6 +70,69 @@ zones:
       - cloudflare        # one or more target providers
       - gcp
 ```
+
+## Zone groups
+
+`zone_groups` lets you auto-discover all zones from a provider without listing each one explicitly. Useful when a single provider account holds dozens or hundreds of zones.
+
+```yaml
+zone_groups:
+  all-cloudflare:
+    source: yaml_source
+    targets:
+      - cloudflare
+```
+
+When `dns-sync plan`, `apply`, `drift`, or `validate` runs, the resolver calls `GetZonesAsync` on the source provider and treats every discovered zone as if it were declared under `zones:`.
+
+**Precedence:** Explicit `zones:` entries always win over `zone_groups`. If the same zone name appears in both, the explicit `zones:` entry is used and a warning is shown.
+
+### Regex filtering
+
+Use `include_pattern` and `exclude_pattern` to narrow which discovered zones are included. Both are optional Go-compatible regular expressions matched against the full zone FQDN (e.g. `example.com.`).
+
+```yaml
+zone_groups:
+  com-only:
+    source: yaml_source
+    targets:
+      - cloudflare
+    include_pattern: ".*\\.com\\.$"   # only .com zones
+    exclude_pattern: "^staging\\."    # skip staging zones
+```
+
+- `include_pattern` — only zones matching this regex are included. If omitted, all discovered zones are candidates.
+- `exclude_pattern` — zones matching this regex are excluded. Applied after `include_pattern`.
+- Both patterns are case-insensitive.
+
+### Multiple zone groups
+
+You can define multiple groups, each with their own source and targets:
+
+```yaml
+zone_groups:
+  prd-com:
+    source: yaml_prd
+    targets:
+      - cloudflare_prd
+    include_pattern: ".*\\.com\\.$"
+
+  prd-net:
+    source: yaml_prd
+    targets:
+      - cloudflare_prd
+    include_pattern: ".*\\.net\\.$"
+```
+
+If the same zone appears in two groups, the first group wins (groups are processed in declaration order).
+
+### Validation rules for zone_groups
+
+- `source` must reference a provider defined in `providers:`
+- Each entry in `targets` must reference a provider defined in `providers:`
+- `source` and `targets` cannot be the same provider
+- Readonly providers cannot be used as targets
+- At least one of `zones:` or `zone_groups:` must be defined
 
 ## Multi-instance providers
 
@@ -133,6 +204,7 @@ export GCP_PROJECT=my-project    # export prefix is stripped
 - Source and target cannot be the same provider
 - All referenced providers must be defined in `providers:`
 - Readonly providers cannot be used as zone targets
+- At least one of `zones:` or `zone_groups:` must be present
 - `yaml` provider requires `directory`
 - `cloudflare` provider requires `api_token`
 - `porkbun` provider requires `api_key` and `secret_key`
