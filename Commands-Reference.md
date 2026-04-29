@@ -232,3 +232,72 @@ If a zone exists in `--from` but not in `--to`, all records appear as creates.
 | `0` | Providers are in sync (or `--exit-code` not set) |
 | `1` | Error (provider unreachable, auth failed, etc.) |
 | `2` | Differences found (only when `--exit-code` is set) |
+
+---
+
+## `dns-sync drift`
+
+Detects DNS record drift from desired state without applying changes. Designed for automated, scheduled monitoring — cron jobs, CI pipelines, and alerting workflows. Unlike `plan`, which is verbose and always exits `0`, `drift` exits `1` when divergence is detected, making it suitable as a health check.
+
+```bash
+# Check all zones for drift
+dns-sync drift -c config.yaml
+
+# Ignore TTL-only differences
+dns-sync drift -c config.yaml --ignore-ttl
+
+# JSON output for downstream processing
+dns-sync drift -c config.yaml --output json
+
+# Silent — only the exit code matters (ideal for cron)
+dns-sync drift -c config.yaml --output silent
+```
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--ignore-ttl` | Ignore TTL-only differences when detecting drift |
+| `--include-apex-ns` | Include apex NS records in the diff (excluded by default) |
+| `-o`, `--output <FORMAT>` | Output format: `color` (default), `plain`, `json`, or `silent` |
+
+**Output formats:**
+
+- `color` / `plain` — one line per zone/target pair: `✓ in sync` or `✗ N change(s) (+creates ~updates -deletes)`
+- `json` — array of objects with `zone`, `target`, `drift` (bool), `creates`, `updates`, `deletes`
+- `silent` — no stdout; use the exit code only
+
+**JSON output example:**
+
+```json
+[
+  {
+    "zone": "example.com.",
+    "target": "cloudflare",
+    "drift": true,
+    "creates": 0,
+    "updates": 2,
+    "deletes": 1
+  }
+]
+```
+
+**GitHub Actions example:**
+
+```yaml
+- name: Check DNS drift
+  run: dns-sync drift -c config.yaml --output json
+```
+
+**Notes:**
+
+- `drift` is **read-only** — it never applies changes
+- All zones and targets defined in `config.yaml` are checked
+- Use `dns-sync plan` to see the full diff details after drift is detected
+
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | All zones are in sync |
+| `1` | Drift detected, or error (provider unreachable, auth failed, etc.) |
