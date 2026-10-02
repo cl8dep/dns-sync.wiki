@@ -134,6 +134,33 @@ jobs:
 
 The action handles everything: downloading the binary, running plan/apply, posting the PR comment, uploading/downloading the signed plan artifact, and posting an apply confirmation. See the [Starter workflow](#starter-workflow) section above for a ready-to-copy file.
 
+## GCP Cloud DNS from GitHub Actions (Workload Identity)
+
+A GitHub runner has no GCP metadata server, and the credentials file `google-github-actions/auth` writes for Workload Identity Federation is an `external_account`, which dns-sync does not read. Ask the auth action for an access token instead and pass it as `GOOGLE_OAUTH_ACCESS_TOKEN`; no service account key is involved:
+
+```yaml
+    permissions:
+      contents: read
+      id-token: write          # for the GitHub OIDC token
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: gcp
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: dns-sync@my-project.iam.gserviceaccount.com
+          token_format: access_token
+      - uses: cl8dep/dns-sync@v0.9
+        with:
+          command: plan
+          config: config.yaml
+        env:
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp.outputs.access_token }}
+```
+
+The token lasts an hour by default, which covers a plan or an apply. The service account needs `roles/dns.reader` on the project (zones are listed to find the one to sync) and `roles/dns.admin` on each zone it applies to.
+
 ## Saved plan files (GitOps approval workflow)
 
 The composite action uses `--save-plan` and `--from-plan` internally to guarantee that exactly what was reviewed on the PR gets applied on merge — no re-reading providers, no drift.

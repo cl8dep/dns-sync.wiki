@@ -56,6 +56,7 @@ providers:
 
 **Authentication** (in order of precedence):
 
+0. `GOOGLE_OAUTH_ACCESS_TOKEN` environment variable — a ready OAuth2 access token, used as is and never refreshed. This is how to run from GitHub Actions with Workload Identity Federation and no key file (see [CI/CD Integration](CI-CD-Integration#gcp-cloud-dns-from-github-actions-workload-identity))
 1. `credentials_file` — path to a service account JSON key file
 2. `GOOGLE_APPLICATION_CREDENTIALS` environment variable
 3. Well-known gcloud ADC file (`~/.config/gcloud/application_default_credentials.json`)
