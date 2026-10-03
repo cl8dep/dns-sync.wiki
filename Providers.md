@@ -40,6 +40,7 @@ providers:
 **Notes:**
 - `account_id` is optional but recommended when your token has access to multiple accounts — it narrows the zone lookup and avoids ambiguity
 - TXT record values are normalized internally (quoted RFC 4408 multi-chunk values like `"chunk1" "chunk2"` are joined before comparison)
+- A, AAAA and CNAME records can be proxied with `proxied: true` in the zone file — see [Zone File Format](Zone-File-Format#cloudflare-proxy-proxied)
 
 ---
 

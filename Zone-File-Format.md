@@ -35,6 +35,24 @@ Use a list:
         exchange: mx1.example.com.
 ```
 
+## Cloudflare proxy (`proxied`)
+
+A, AAAA and CNAME records accept an optional `proxied` flag that controls the Cloudflare proxy (orange cloud):
+
+```yaml
+www:
+  type: CNAME
+  ttl: 300
+  proxied: true
+  value: origin.example.net.
+```
+
+- `proxied: true` / `proxied: false` — dns-sync enforces that state on Cloudflare targets.
+- Omitted — the proxy status is left unmanaged: it is not compared, and new records are created DNS-only.
+- Targets other than Cloudflare ignore the flag and sync the record as DNS-only, so the same zone file can be synced to several providers. `plan`, `apply` and `validate` print a warning when that happens (`validate --strict` fails).
+- Cloudflare forces automatic TTL on proxied records, so `ttl` is ignored while a record is proxied.
+- `dns-sync import` from Cloudflare writes the current proxy status of every A, AAAA and CNAME record.
+
 ## Record types
 
 ### A — IPv4 address
