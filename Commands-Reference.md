@@ -326,3 +326,27 @@ dns-sync import -c config.yaml --provider cloudflare --all --no-config-update
 |------|---------|
 | `0` | Import completed successfully |
 | `1` | Error (provider unreachable, zone not found, file conflict without `--force`, etc.) |
+
+---
+
+## `dns-sync completions`
+
+Prints a shell completion script for `bash` or `zsh`. It completes subcommands and each subcommand's flags, and falls back to file names after a flag that takes a value.
+
+```bash
+# Load for the current session
+source <(dns-sync completions bash)
+source <(dns-sync completions zsh)
+
+# Keep it: add the matching line to ~/.bashrc or ~/.zshrc
+```
+
+The zsh script uses zsh's bash completion compatibility (`bashcompinit`), so flags are completed without descriptions.
+
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | Script printed |
+| `1` | Unsupported shell |
+

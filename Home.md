@@ -130,12 +130,7 @@ Zone: example.com. → cloudflare
 
 ## Install
 
-```bash
-brew tap cl8dep/tap
-brew install dns-sync
-```
-
-Or download a binary from the [releases page](https://github.com/cl8dep/dns-sync/releases).
+Download the binary for your platform (macOS arm64/x64, Linux x64/arm64) from the [releases page](https://github.com/cl8dep/dns-sync/releases). See [Getting Started](Getting-Started) for the install commands.
 
 ---
 

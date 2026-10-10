@@ -6,14 +6,7 @@ No runtime required. Just download the binary.
 
 ## 1. Install
 
-**macOS — Homebrew (recommended)**
-
-```bash
-brew tap cl8dep/tap
-brew install dns-sync
-```
-
-**macOS — manual download**
+**macOS**
 
 ```bash
 # Apple Silicon
@@ -25,10 +18,15 @@ curl -L https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-dar
   -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
 ```
 
-**Linux x64**
+**Linux**
 
 ```bash
+# x64
 curl -L https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-x64 \
+  -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
+
+# ARM64
+curl -L https://github.com/cl8dep/dns-sync/releases/latest/download/dns-sync-linux-arm64 \
   -o /usr/local/bin/dns-sync && chmod +x /usr/local/bin/dns-sync
 ```
 
@@ -36,6 +34,13 @@ Verify:
 
 ```bash
 dns-sync --version
+```
+
+Optional shell completion (add the line to `~/.bashrc` or `~/.zshrc` to keep it):
+
+```bash
+source <(dns-sync completions bash)   # bash
+source <(dns-sync completions zsh)    # zsh
 ```
 
 ## 2. Create your config
